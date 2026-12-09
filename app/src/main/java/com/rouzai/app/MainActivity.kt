@@ -17,45 +17,43 @@ import android.widget.*
 
 class MainActivity : Activity() {
     private val prefs by lazy { getSharedPreferences("rouz_settings", Context.MODE_PRIVATE) }
-    private val cyan = Color.rgb(52, 220, 235)
-    private val bg = Color.rgb(9, 15, 27)
-    private val panel = Color.rgb(25, 34, 52)
-    private val muted = Color.rgb(155, 171, 190)
+    private val bg = Color.rgb(6, 17, 31)
+    private val panel = Color.rgb(19, 43, 67)
+    private val panelLight = Color.rgb(29, 61, 91)
+    private val cyan = Color.rgb(48, 183, 246)
+    private val muted = Color.rgb(151, 174, 202)
+    private val white = Color.rgb(245, 249, 255)
     private lateinit var page: LinearLayout
-    private lateinit var pageScroll: ScrollView
     private var tab = 0
     private var game = "Brawl Stars"
-    private var screenGranted = false
     private var english = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         window.statusBarColor = bg
         window.navigationBarColor = bg
+        window.decorView.systemUiVisibility = 0
         english = prefs.getBoolean("english", false)
         game = prefs.getString("game", "Brawl Stars") ?: "Brawl Stars"
-        if (!prefs.contains("language_selected")) chooseLanguage(true) else buildApp()
+        if (!prefs.getBoolean("language_selected", false)) chooseLanguage(true) else buildApp()
     }
 
-    override fun onResume() {
-        super.onResume()
-        if (::page.isInitialized && tab == 0) showTab()
-    }
+    private fun t(ru: String, en: String) = if (english) en else ru
 
     private fun chooseLanguage(first: Boolean) {
-        val choices = arrayOf("Русский", "English")
-        AlertDialog.Builder(this).setTitle("Выберите язык приложения / Choose app language")
-            .setItems(choices) { _, which ->
+        AlertDialog.Builder(this)
+            .setTitle("Выберите язык приложения / Choose app language")
+            .setItems(arrayOf("Русский", "English")) { _, which ->
                 english = which == 1
                 prefs.edit().putBoolean("english", english).putBoolean("language_selected", true).apply()
                 if (first) buildApp() else showTab()
-            }.setCancelable(!first).show()
+            }
+            .setCancelable(!first)
+            .show()
     }
 
-    private fun t(ru: String, en: String): String = if (english) en else ru
-
     private fun buildApp() {
-        val shell = LinearLayout(this).apply {
+        val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setBackgroundColor(bg)
         }
@@ -63,38 +61,48 @@ class MainActivity : Activity() {
             text = "ROUZ AI"
             textSize = 29f
             typeface = Typeface.create("sans-serif-black", Typeface.BOLD)
-            setTextColor(cyan)
+            setTextColor(white)
             gravity = Gravity.CENTER
-            setPadding(0, dp(18), 0, dp(12))
+            letterSpacing = 0.08f
         }
-        shell.addView(header, LinearLayout.LayoutParams(-1, dp(64)))
-        pageScroll = ScrollView(this).apply { isFillViewport = true }
+        root.addView(header, LinearLayout.LayoutParams(-1, dp(66)))
+
+        val scroll = ScrollView(this).apply {
+            isFillViewport = true
+            clipToPadding = false
+        }
         page = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(18), dp(8), dp(18), dp(18))
+            setPadding(dp(18), dp(10), dp(18), dp(20))
         }
-        pageScroll.addView(page)
-        shell.addView(pageScroll, LinearLayout.LayoutParams(-1, 0, 1f))
+        scroll.addView(page)
+        root.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
+
         val nav = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
-            setPadding(dp(8), dp(8), dp(8), dp(8))
-            setBackgroundColor(Color.rgb(15, 23, 39))
+            setPadding(dp(7), dp(7), dp(7), dp(7))
+            background = rounded(panel, 25)
         }
-        val labels = arrayOf(t("Главная", "Home"), t("Статистика", "Stats"), t("Настройки", "Settings"))
-        labels.forEachIndexed { index, label ->
-            val b = TextView(this).apply {
-                text = label
+        val labels = arrayOf(t("ГЛАВНАЯ", "HOME"), t("СТАТИСТИКА", "STATISTICS"), t("НАСТРОЙКИ", "SETTINGS"))
+        labels.forEachIndexed { index, title ->
+            val item = TextView(this).apply {
+                text = title
                 gravity = Gravity.CENTER
                 textSize = 12f
                 typeface = Typeface.DEFAULT_BOLD
                 setTextColor(if (tab == index) cyan else muted)
-                setPadding(0, dp(12), 0, dp(12))
+                background = if (tab == index) rounded(Color.rgb(20, 72, 91), 20) else rounded(Color.TRANSPARENT, 20)
                 setOnClickListener { tab = index; showTab() }
             }
-            nav.addView(b, LinearLayout.LayoutParams(0, dp(48), 1f))
+            nav.addView(item, LinearLayout.LayoutParams(0, dp(56), 1f))
         }
-        shell.addView(nav, LinearLayout.LayoutParams(-1, dp(64)))
-        setContentView(shell)
+        val navWrap = LinearLayout(this).apply {
+            setPadding(dp(14), dp(5), dp(14), dp(9))
+            setBackgroundColor(bg)
+            addView(nav, LinearLayout.LayoutParams(-1, dp(70)))
+        }
+        root.addView(navWrap)
+        setContentView(root)
         showTab()
     }
 
@@ -109,95 +117,173 @@ class MainActivity : Activity() {
     }
 
     private fun home() {
-        addText(t("ТВОЙ ИГРОВОЙ ИИ-ПОМОЩНИК", "YOUR AI GAMING COMPANION"), 21f, Color.WHITE, true, Gravity.CENTER)
-        addText(t("Выбери игру", "Choose a game"), 14f, muted, false)
-        gameCard("Brawl Stars", t("Тактика, анализ матча и подсказки", "Tactics, match analysis and tips"))
-        gameCard("Black Russia", t("Помощник и игровые подсказки", "Assistant and game tips"))
-        addText(t("БЫСТРЫЙ ДОСТУП", "QUICK ACCESS"), 12f, cyan, true)
-        settingCard(t("Разрешения", "Permissions"), t("Настрой доступ к экрану и панели ROUZ AI", "Set up screen access and the ROUZ AI overlay")) { tab = 2; showTab() }
-        settingCard(t("Настройки детекции", "Detection settings"), t("Визуализация и модели", "Visualization and models")) { tab = 2; showTab() }
-        addText(t("Анализ экрана пока не запущен. Сначала настрой разрешения.", "Screen analysis is not running yet. Set up permissions first."), 12f, muted, false)
+        addText(t("ВЫБЕРИ ИГРУ", "CHOOSE A GAME"), 13f, cyan, true)
+        gameCard("Brawl Stars", t("Тактика и анализ матчей", "Tactics and match analysis"))
+        gameCard("Black Russia", t("Игровой помощник", "Gaming assistant"))
+        addText(t("АКТИВНЫЙ ПРОФИЛЬ", "ACTIVE PROFILE"), 13f, cyan, true)
+        val fighter = card()
+        val avatar = TextView(this).apply {
+            text = "★"
+            textSize = 34f
+            gravity = Gravity.CENTER
+            setTextColor(white)
+            background = rounded(Color.rgb(55, 139, 202), 22)
+        }
+        fighter.addView(avatar, LinearLayout.LayoutParams(dp(78), dp(78)).apply { gravity = Gravity.CENTER })
+        fighter.addView(label(if (game == "Brawl Stars") t("БОЕЦ", "BRAWLER") else t("ПРОФИЛЬ", "PROFILE"), 12f, muted, true).apply { gravity = Gravity.CENTER })
+        fighter.addView(label(if (game == "Brawl Stars") "Shelly" else "Black Russia", 24f, white, true).apply { gravity = Gravity.CENTER })
+        fighter.addView(label(t("НАЧАЛЬНЫЙ", "BEGINNER"), 13f, cyan, true).apply { gravity = Gravity.CENTER })
+        page.addView(fighter)
+        val start = actionButton(t("▶   ЗАПУСТИТЬ", "▶   START"))
+        start.setOnClickListener {
+            AlertDialog.Builder(this)
+                .setTitle("ROUZ AI")
+                .setMessage(t("Интерфейс готов. Модуль анализа игры ещё подключается — бот пока не управляет игровым процессом.", "The interface is ready. The game analysis module is still being connected; the bot does not control gameplay yet."))
+                .setPositiveButton("OK", null).show()
+        }
+        page.addView(start, LinearLayout.LayoutParams(-1, dp(58)).apply { topMargin = dp(8); bottomMargin = dp(18) })
     }
 
     private fun gameCard(name: String, subtitle: String) {
         val selected = game == name
         val box = card()
-        val title = TextView(this).apply {
-            text = (if (selected) "✓  " else "") + name
-            textSize = 19f
-            typeface = Typeface.DEFAULT_BOLD
-            setTextColor(if (selected) cyan else Color.WHITE)
+        box.orientation = LinearLayout.HORIZONTAL
+        val textCol = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        textCol.addView(label(name, 18f, if (selected) cyan else white, true))
+        textCol.addView(label(subtitle, 12f, muted))
+        box.addView(textCol, LinearLayout.LayoutParams(0, -2, 1f))
+        box.addView(label(if (selected) "✓" else "›", 24f, if (selected) cyan else muted, true).apply { gravity = Gravity.CENTER })
+        box.setOnClickListener {
+            game = name
+            prefs.edit().putString("game", name).apply()
+            showTab()
         }
-        box.addView(title)
-        box.addView(label(subtitle, 12f, muted))
-        box.setOnClickListener { game = name; prefs.edit().putString("game", name).apply(); showTab() }
         page.addView(box)
     }
 
     private fun stats() {
-        addText(t("Статистика", "Statistics"), 23f, Color.WHITE, true)
+        addText(t("СТАТИСТИКА", "STATISTICS"), 24f, white, true)
+        val grid = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        val row1 = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        row1.addView(statCard("0", t("МАТЧЕЙ", "MATCHES"), cyan), LinearLayout.LayoutParams(0, dp(118), 1f).apply { rightMargin = dp(7) })
+        row1.addView(statCard("0", t("ПОБЕД", "WINS"), Color.rgb(72, 218, 153)), LinearLayout.LayoutParams(0, dp(118), 1f).apply { leftMargin = dp(7) })
+        val row2 = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        row2.addView(statCard("0%", t("ВИНРЕЙТ", "WIN RATE"), cyan), LinearLayout.LayoutParams(0, dp(118), 1f).apply { rightMargin = dp(7) })
+        row2.addView(statCard("0,0 ч", t("ВРЕМЯ", "TIME"), Color.rgb(255, 190, 65)), LinearLayout.LayoutParams(0, dp(118), 1f).apply { leftMargin = dp(7) })
+        grid.addView(row1); grid.addView(row2)
+        page.addView(grid)
+        val history = card()
+        history.minimumHeight = dp(155)
+        history.gravity = Gravity.CENTER
+        history.addView(label(t("Пока нет завершённых матчей", "No completed matches yet"), 14f, muted).apply { gravity = Gravity.CENTER })
+        page.addView(history)
+    }
+
+    private fun statCard(value: String, caption: String, color: Int): LinearLayout {
         val box = card()
-        box.addView(label(t("ПОКАЗАТЕЛИ", "OVERVIEW"), 12f, cyan))
-        box.addView(label(t("Матчи: пока нет данных", "Matches: no data yet"), 15f, Color.WHITE))
-        box.addView(label(t("Победы: пока нет данных", "Wins: no data yet"), 15f, Color.WHITE))
-        box.addView(label(t("Точность детекции: не измерена", "Detection accuracy: not measured"), 15f, Color.WHITE))
-        page.addView(box)
-        addText(t("Статистика появится после подключения анализа игровых кадров.", "Statistics will appear after game-frame analysis is connected."), 13f, muted, false)
+        box.gravity = Gravity.CENTER
+        box.addView(label(value, 29f, color, true).apply { gravity = Gravity.CENTER })
+        box.addView(label(caption, 12f, muted, true).apply { gravity = Gravity.CENTER })
+        return box
     }
 
     private fun settings() {
-        addText(t("Настройки", "Settings"), 23f, Color.WHITE, true)
-        addText(t("ДЕТЕКЦИЯ И ПОВЕДЕНИЕ", "DETECTION & BEHAVIOR"), 12f, cyan, true)
-        settingCard(t("Визуализация детекций", "Detection visualization"), t("Отображение найденных объектов на экране", "Show detected objects on screen")) {
-            val current = prefs.getBoolean("visual", true)
-            AlertDialog.Builder(this).setTitle(t("Визуализация детекций", "Detection visualization"))
-                .setSingleChoiceItems(arrayOf(t("Включена", "Enabled"), t("Выключена", "Disabled")), if (current) 0 else 1) { d, which ->
-                    prefs.edit().putBoolean("visual", which == 0).apply(); d.dismiss(); showTab()
-                }.setNegativeButton(t("Отмена", "Cancel"), null).show()
+        addText(t("НАСТРОЙКИ", "SETTINGS"), 24f, white, true)
+        section(t("ОТЛАДКА", "DEBUG"), t("Визуализация детекций", "Detection visualization"))
+        val toggles = listOf(
+            Triple("debug_vision", t("DEBUG VISION", "DEBUG VISION"), t("Показывать рамки детекций на экране", "Show detection boxes on screen")),
+            Triple("visual_mode", t("ВИЗУАЛЬНЫЙ РЕЖИМ", "VISUAL MODE"), t("Показывать тапы и причину клика", "Show taps and click reasons")),
+            Triple("smooth_move", t("ПЛАВНОЕ ПЕРЕДВИЖЕНИЕ", "SMOOTH MOVEMENT"), t("Сглаживать перемещение указателя", "Smooth pointer movement")),
+            Triple("autoclick", t("АВТОКЛИКЕР", "AUTO CLICKER"), t("Режим для слабых устройств", "Mode for low-end devices")),
+            Triple("bot_state", t("ПИСАТЬ СОСТОЯНИЕ БОТА", "SHOW BOT STATUS"), t("Показывать состояние рядом с панелью", "Show status beside the panel")),
+            Triple("performance", t("ПРОИЗВОДИТЕЛЬНОСТЬ НЕЙРОСЕТИ", "AI PERFORMANCE"), t("FPS и реакция бота", "FPS and bot response"))
+        )
+        val toggleBox = card()
+        toggles.forEach { item ->
+            addToggle(toggleBox, item.first, item.second, item.third)
         }
-        settingCard(t("Плейстайл", "Playstyle"), prefs.getString("playstyle", t("Сбалансированный", "Balanced")) ?: "") {
-            chooseOption(t("Плейстайл", "Playstyle"), arrayOf(t("Агрессивный", "Aggressive"), t("Сбалансированный", "Balanced"), t("Осторожный", "Defensive")), "playstyle")
+        page.addView(toggleBox)
+
+        section(t("ПЛЕЙСТАЙЛ", "PLAYSTYLE"), t("Стратегия поведения бота в бою", "Bot behavior strategy"))
+        val styles = arrayOf("RUSH (Aggressive)", "Default — RIGHT", "Default — UP", "Follower", "Showdown Survivor", "Showdown Follower")
+        optionCard("playstyle", styles, styles[0])
+
+        section(t("ЯЗЫК", "LANGUAGE"), t("Язык интерфейса", "Interface language"))
+        optionCard("language_choice", arrayOf("Русский", "English"), if (english) "English" else "Русский") { selected ->
+            english = selected == "English"
+            prefs.edit().putBoolean("english", english).apply()
+            showTab()
         }
-        settingCard(t("Стратегия поведения бота в бою", "Bot battle strategy"), prefs.getString("strategy", t("Адаптивная", "Adaptive")) ?: "") {
-            chooseOption(t("Стратегия поведения", "Behavior strategy"), arrayOf(t("Адаптивная", "Adaptive"), t("Атакующая", "Attack-focused"), t("Защитная", "Defensive"), t("Поддержка команды", "Team support")), "strategy")
+
+        section(t("МОДЕЛИ ДЕТЕКЦИИ", "DETECTION MODELS"), "")
+        optionCard("model", arrayOf(t("ЛЕГКОВЕСНАЯ МОДЕЛЬ", "LIGHTWEIGHT MODEL"), t("ТЯЖЁЛАЯ МОДЕЛЬ", "HEAVY MODEL")), t("ЛЕГКОВЕСНАЯ МОДЕЛЬ", "LIGHTWEIGHT MODEL"))
+
+        section(t("РАЗРЕШЕНИЯ", "PERMISSIONS"), t("Доступность и отображение поверх окон", "Accessibility and display over apps"))
+        val permissions = card()
+        permissionButton(permissions, t("ЗАХВАТ ЭКРАНА", "SCREEN CAPTURE")) { requestScreenCapture() }
+        permissionButton(permissions, t("ПОВЕРХ ДРУГИХ ОКОН", "DISPLAY OVER OTHER APPS")) {
+            startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$packageName")))
         }
-        addText(t("ПРИЛОЖЕНИЕ", "APP"), 12f, cyan, true)
-        settingCard(t("Язык интерфейса", "Interface language"), t(if (english) "English" else "Русский", if (english) "English" else "Русский")) { chooseLanguage(false) }
-        settingCard(t("Модели детекции", "Detection models"), prefs.getString("model", "ROUZ Vision") ?: "ROUZ Vision") {
-            chooseOption(t("Модели детекции", "Detection models"), arrayOf("ROUZ Vision", "Lightweight", "High accuracy"), "model")
+        permissionButton(permissions, t("СЛУЖБА ДОСТУПНОСТИ", "ACCESSIBILITY SERVICE")) {
+            startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
         }
-        settingCard(t("Разрешения", "Permissions"), t("Захват экрана, поверх приложений, жесты", "Screen capture, overlay and gestures")) { permissions() }
-        addText(t("Некоторые функции появятся после подключения моделей анализа.", "Some features will be available after analysis models are connected."), 11f, muted, false)
+        page.addView(permissions)
+        addText("ROUZ AI", 12f, muted, true, Gravity.CENTER)
     }
 
-    private fun chooseOption(title: String, options: Array<String>, key: String) {
-        val saved = prefs.getString(key, null)
-        val checked = options.indexOf(saved).let { if (it < 0) 0 else it }
-        AlertDialog.Builder(this).setTitle(title).setSingleChoiceItems(options, checked) { d, which ->
-            prefs.edit().putString(key, options[which]).apply(); d.dismiss(); showTab()
-        }.setNegativeButton(t("Отмена", "Cancel"), null).show()
+    private fun section(title: String, subtitle: String) {
+        addText(title, 13f, white, true)
+        if (subtitle.isNotEmpty()) addText(subtitle, 12f, muted, false)
     }
 
-    private fun permissions() {
-        page.removeAllViews()
-        addText(t("Разрешения", "Permissions"), 23f, Color.WHITE, true)
-        addText(t("Выдавай доступ только если хочешь использовать соответствующую функцию.", "Grant access only if you want to use the related feature."), 13f, muted, false)
-        permissionCard(t("Захват экрана", "Screen capture"), t("Системный запрос Android для передачи изображения экрана.", "Android system prompt to share the screen image.")) { requestScreenCapture() }
-        permissionCard(t("Поверх других приложений", "Display over other apps"), t("Для плавающей панели ROUZ AI.", "For the ROUZ AI floating panel.")) { startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$packageName"))) }
-        permissionCard(t("Специальные возможности", "Accessibility gestures"), t("Необязательно. Жесты должны запускаться только по твоей команде.", "Optional. Gestures should run only on your command.")) { startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) }
-        val back = button(t("НАЗАД К НАСТРОЙКАМ", "BACK TO SETTINGS"))
-        back.setOnClickListener { showTab() }
-        page.addView(back, lp(-1, 50))
+    private fun addToggle(parent: LinearLayout, key: String, title: String, description: String) {
+        val row = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(0, dp(5), 0, dp(5))
+        }
+        val texts = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        texts.addView(label(title, 14f, white, true))
+        texts.addView(label(description, 11f, muted))
+        row.addView(texts, LinearLayout.LayoutParams(0, -2, 1f))
+        val toggle = Switch(this).apply {
+            isChecked = prefs.getBoolean(key, key == "performance")
+            setOnCheckedChangeListener { _, checked -> prefs.edit().putBoolean(key, checked).apply() }
+            buttonTintList = android.content.res.ColorStateList.valueOf(cyan)
+        }
+        row.addView(toggle)
+        parent.addView(row)
     }
 
-    private fun permissionCard(title: String, desc: String, action: () -> Unit) {
+    private fun optionCard(key: String, options: Array<String>, defaultValue: String, onSelected: ((String) -> Unit)? = null) {
         val box = card()
-        box.addView(label(title, 17f, Color.WHITE, true))
-        box.addView(label(desc, 12f, muted))
-        val b = button(t("ОТКРЫТЬ", "OPEN"))
-        b.setOnClickListener { action() }
-        box.addView(b, lp(-1, 46))
+        val saved = prefs.getString(key, defaultValue) ?: defaultValue
+        options.forEach { option ->
+            val row = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                setPadding(0, dp(7), 0, dp(7))
+            }
+            row.addView(label(option, 14f, if (option == saved) cyan else white, true), LinearLayout.LayoutParams(0, -2, 1f))
+            row.addView(label(if (option == saved) t("ВЫБРАНО", "SELECTED") else t("ВЫБРАТЬ", "SELECT"), 10f, if (option == saved) bg else muted, true).apply {
+                gravity = Gravity.CENTER
+                background = rounded(if (option == saved) cyan else panelLight, 18)
+                setPadding(dp(13), dp(10), dp(13), dp(10))
+            })
+            row.setOnClickListener {
+                prefs.edit().putString(key, option).apply()
+                onSelected?.invoke(option) ?: showTab()
+            }
+            box.addView(row)
+        }
         page.addView(box)
+    }
+
+    private fun permissionButton(parent: LinearLayout, title: String, action: () -> Unit) {
+        val b = actionButton(title)
+        b.textSize = 12f
+        b.setOnClickListener { action() }
+        parent.addView(b, LinearLayout.LayoutParams(-1, dp(52)).apply { bottomMargin = dp(8) })
     }
 
     private fun requestScreenCapture() {
@@ -209,50 +295,57 @@ class MainActivity : Activity() {
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
         if (requestCode == 4102) {
-            screenGranted = resultCode == RESULT_OK && data != null
-            AlertDialog.Builder(this).setMessage(if (screenGranted) t("Разрешение на захват экрана выдано для этой сессии. Постоянный анализ ещё не запущен.", "Screen capture permission granted for this session. Continuous analysis is not running yet.") else t("Разрешение не выдано.", "Permission was not granted."))
-                .setPositiveButton("OK", null).show()
+            val message = if (resultCode == RESULT_OK && data != null)
+                t("Разрешение выдано для текущей сессии. Анализ экрана ещё не подключён.", "Permission granted for this session. Screen analysis is not connected yet.")
+            else t("Разрешение не выдано.", "Permission was not granted.")
+            AlertDialog.Builder(this).setMessage(message).setPositiveButton("OK", null).show()
         }
-    }
-
-    private fun settingCard(title: String, subtitle: String, action: () -> Unit) {
-        val box = card()
-        box.addView(label(title, 16f, Color.WHITE, true))
-        box.addView(label(subtitle, 12f, muted))
-        box.setOnClickListener { action() }
-        page.addView(box)
     }
 
     private fun card(): LinearLayout = LinearLayout(this).apply {
         orientation = LinearLayout.VERTICAL
-        setPadding(dp(16), dp(15), dp(16), dp(15))
-        background = rounded(panel, 18)
-        elevation = dp(2).toFloat()
-        val p = lp(-1, -2); p.bottomMargin = dp(11); layoutParams = p
+        setPadding(dp(16), dp(14), dp(16), dp(14))
+        background = bordered(panel, 20, Color.rgb(49, 83, 117))
+        val p = LinearLayout.LayoutParams(-1, -2)
+        p.bottomMargin = dp(12)
+        layoutParams = p
     }
 
     private fun addText(value: String, size: Float, color: Int, bold: Boolean, gravity: Int = Gravity.START) {
         val v = label(value, size, color, bold)
         v.gravity = gravity
-        v.setPadding(dp(3), dp(8), dp(3), dp(10))
+        v.setPadding(dp(2), dp(9), dp(2), dp(8))
         page.addView(v)
     }
 
     private fun label(value: String, size: Float, color: Int, bold: Boolean = false): TextView =
         TextView(this).apply {
-            text = value; textSize = size; setTextColor(color)
-            if (bold) typeface = Typeface.DEFAULT_BOLD
-            setPadding(0, dp(4), 0, dp(4))
+            text = value
+            textSize = size
+            setTextColor(color)
+            if (bold) typeface = Typeface.create("sans-serif", Typeface.BOLD)
+            setPadding(0, dp(3), 0, dp(3))
         }
 
-    private fun button(value: String): Button = Button(this).apply {
-        text = value; textSize = 12f; setTextColor(cyan)
-        background = rounded(Color.rgb(35, 54, 75), 13)
+    private fun actionButton(value: String): Button = Button(this).apply {
+        text = value
+        textSize = 15f
+        typeface = Typeface.DEFAULT_BOLD
+        setTextColor(Color.WHITE)
+        background = rounded(Color.rgb(25, 111, 190), 22)
+        isAllCaps = false
     }
 
     private fun rounded(color: Int, radius: Int) = GradientDrawable().apply {
-        setColor(color); cornerRadius = dp(radius).toFloat()
+        setColor(color)
+        cornerRadius = dp(radius).toFloat()
     }
-    private fun dp(v: Int) = (v * resources.displayMetrics.density).toInt()
-    private fun lp(w: Int, h: Int) = LinearLayout.LayoutParams(w, h)
+
+    private fun bordered(color: Int, radius: Int, stroke: Int) = GradientDrawable().apply {
+        setColor(color)
+        cornerRadius = dp(radius).toFloat()
+        setStroke(dp(1), stroke)
+    }
+
+    private fun dp(value: Int) = (value * resources.displayMetrics.density).toInt()
 }
