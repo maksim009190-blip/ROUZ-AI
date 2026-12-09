@@ -1,0 +1,4 @@
+<resources>
+    <string name="app_name">ROUZ AI</string>
+    <string name="rouz_accessibility_description">Разрешение на выполнение игровых жестов только по команде пользователя. Служба не читает текст и не собирает содержимое окон.</string>
+</resources>
