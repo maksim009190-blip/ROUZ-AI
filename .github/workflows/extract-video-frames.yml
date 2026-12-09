@@ -1,0 +1,24 @@
+name: Extract interface video frames
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "Screenrecorder-2026-12-10-00-12-22-683.mp4"
+      - ".github/workflows/extract-video-frames.yml"
+jobs:
+  extract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Extract frames
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg
+          mkdir -p frames
+          ffmpeg -i "Screenrecorder-2026-12-10-00-12-22-683.mp4" -vf "fps=1/2,scale=720:-1" frames/frame-%03d.jpg
+          zip -j interface-frames.zip frames/*.jpg
+      - uses: actions/upload-artifact@v4
+        with:
+          name: interface-video-frames
+          path: interface-frames.zip
+          retention-days: 7
