@@ -383,10 +383,19 @@ class MainActivity : Activity() {
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
         if (requestCode == 4102) {
-            val message = if (resultCode == RESULT_OK && data != null)
-                t("Разрешение выдано для текущей сессии. Анализ экрана ещё не подключён.", "Permission granted for this session. Screen analysis is not connected yet.")
-            else t("Разрешение не выдано.", "Permission was not granted.")
-            AlertDialog.Builder(this).setMessage(message).setPositiveButton("OK", null).show()
+            if (resultCode == RESULT_OK && data != null) {
+                val serviceIntent = Intent(this, ScreenVisionService::class.java).apply {
+                    putExtra(ScreenVisionService.EXTRA_RESULT_CODE, resultCode)
+                    putExtra(ScreenVisionService.EXTRA_DATA, data)
+                }
+                if (Build.VERSION.SDK_INT >= 26) startForegroundService(serviceIntent) else startService(serviceIntent)
+                AlertDialog.Builder(this)
+                    .setTitle(t("Зрение ROUZ AI", "ROUZ AI Vision"))
+                    .setMessage(t("Захват экрана запускается. Распознавание бойцов и пуль — следующий этап.", "Screen capture is starting. Brawler and projectile recognition is the next stage."))
+                    .setPositiveButton("OK", null).show()
+            } else {
+                AlertDialog.Builder(this).setMessage(t("Разрешение не выдано.", "Permission was not granted.")).setPositiveButton("OK", null).show()
+            }
         }
     }
 
