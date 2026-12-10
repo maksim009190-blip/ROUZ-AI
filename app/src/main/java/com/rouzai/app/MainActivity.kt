@@ -24,6 +24,7 @@ class MainActivity : Activity() {
     private val muted = Color.rgb(151, 174, 202)
     private val white = Color.rgb(245, 249, 255)
     private lateinit var page: LinearLayout
+    private lateinit var nav: LinearLayout
     private var tab = 0
     private var game = "Brawl Stars"
     private var english = false
@@ -101,37 +102,46 @@ class MainActivity : Activity() {
         scroll.addView(page)
         root.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
 
-        val nav = LinearLayout(this).apply {
+        nav = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
-            setPadding(dp(7), dp(7), dp(7), dp(7))
-            background = rounded(panel, 25)
-        }
-        val labels = arrayOf(t("ГЛАВНАЯ", "HOME"), t("СТАТИСТИКА", "STATISTICS"), t("НАСТРОЙКИ", "SETTINGS"))
-        labels.forEachIndexed { index, title ->
-            val item = TextView(this).apply {
-                text = title
-                gravity = Gravity.CENTER
-                textSize = 12f
-                typeface = Typeface.DEFAULT_BOLD
-                setTextColor(if (tab == index) cyan else muted)
-                background = if (tab == index) rounded(Color.rgb(20, 72, 91), 20) else rounded(Color.TRANSPARENT, 20)
-                setOnClickListener { tab = index; showTab() }
-            }
-            nav.addView(item, LinearLayout.LayoutParams(0, dp(56), 1f))
+            setPadding(dp(6), dp(6), dp(6), dp(6))
+            background = rounded(panel, 22)
         }
         val navWrap = LinearLayout(this).apply {
             setPadding(dp(14), dp(5), dp(14), dp(9))
             setBackgroundColor(bg)
-            addView(nav, LinearLayout.LayoutParams(-1, dp(70)))
+            addView(nav, LinearLayout.LayoutParams(-1, dp(68)))
         }
         root.addView(navWrap)
         setContentView(root)
+        refreshNavigation()
         showTab()
+    }
+
+    private fun refreshNavigation() {
+        if (!::nav.isInitialized) return
+        nav.removeAllViews()
+        val labels = arrayOf(t("Главная", "Home"), t("Статистика", "Statistics"), t("Настройки", "Settings"))
+        val icons = arrayOf("⌂", "▤", "⚙")
+        labels.forEachIndexed { index, title ->
+            val selected = tab == index
+            val item = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                gravity = Gravity.CENTER
+                background = if (selected) rounded(Color.rgb(20, 72, 91), 17) else rounded(Color.TRANSPARENT, 17)
+                setPadding(dp(3), dp(4), dp(3), dp(4))
+                setOnClickListener { tab = index; refreshNavigation(); showTab() }
+            }
+            item.addView(label(icons[index], 19f, if (selected) cyan else muted, true).apply { gravity = Gravity.CENTER })
+            item.addView(label(title, 10f, if (selected) cyan else muted, true).apply { gravity = Gravity.CENTER })
+            nav.addView(item, LinearLayout.LayoutParams(0, dp(56), 1f))
+        }
     }
 
     private fun showTab() {
         if (!::page.isInitialized) return
         page.removeAllViews()
+        refreshNavigation()
         when (tab) {
             0 -> home()
             1 -> stats()
@@ -231,9 +241,26 @@ class MainActivity : Activity() {
         val selected = game == name
         val box = card()
         box.orientation = LinearLayout.HORIZONTAL
+        box.gravity = Gravity.CENTER_VERTICAL
+        box.background = bordered(if (selected) Color.rgb(19, 57, 78) else panel, 19,
+            if (selected) cyan else Color.rgb(49, 83, 117))
+        val emblem = TextView(this).apply {
+            text = if (name == "Brawl Stars") "★" else "BR"
+            textSize = if (name == "Brawl Stars") 27f else 17f
+            typeface = Typeface.create("sans-serif-black", Typeface.BOLD)
+            gravity = Gravity.CENTER
+            setTextColor(if (name == "Brawl Stars") Color.rgb(255, 207, 54) else Color.rgb(255, 91, 91))
+            background = GradientDrawable().apply {
+                shape = GradientDrawable.OVAL
+                setColor(if (name == "Brawl Stars") Color.rgb(91, 62, 16) else Color.rgb(45, 28, 37))
+                setStroke(dp(1), if (name == "Brawl Stars") Color.rgb(255, 190, 45) else Color.rgb(190, 65, 75))
+            }
+        }
+        box.addView(emblem, LinearLayout.LayoutParams(dp(54), dp(54)).apply { rightMargin = dp(13) })
         val textCol = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        textCol.addView(label(name, 18f, if (selected) cyan else white, true))
-        textCol.addView(label(subtitle, 12f, muted))
+        textCol.addView(label(name, 17f, if (selected) cyan else white, true))
+        textCol.addView(label(subtitle, 11f, muted))
+        if (selected) textCol.addView(label(t("АКТИВНАЯ ИГРА", "ACTIVE GAME"), 9f, cyan, true))
         box.addView(textCol, LinearLayout.LayoutParams(0, -2, 1f))
         box.addView(label(if (selected) "✓" else "›", 24f, if (selected) cyan else muted, true).apply { gravity = Gravity.CENTER })
         box.setOnClickListener {
