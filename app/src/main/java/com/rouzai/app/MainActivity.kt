@@ -57,15 +57,38 @@ class MainActivity : Activity() {
             orientation = LinearLayout.VERTICAL
             setBackgroundColor(bg)
         }
-        val header = TextView(this).apply {
+        val header = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(20), dp(8), dp(20), dp(8))
+            setBackgroundColor(bg)
+        }
+        val brand = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        brand.addView(TextView(this).apply {
             text = "ROUZ AI"
-            textSize = 29f
+            textSize = 25f
             typeface = Typeface.create("sans-serif-black", Typeface.BOLD)
             setTextColor(white)
-            gravity = Gravity.CENTER
             letterSpacing = 0.08f
-        }
-        root.addView(header, LinearLayout.LayoutParams(-1, dp(66)))
+        })
+        brand.addView(TextView(this).apply {
+            text = "NEURAL GAMING ASSISTANT"
+            textSize = 9f
+            typeface = Typeface.DEFAULT_BOLD
+            setTextColor(muted)
+            letterSpacing = 0.13f
+        })
+        header.addView(brand, LinearLayout.LayoutParams(0, -2, 1f))
+        header.addView(TextView(this).apply {
+            text = "AI"
+            textSize = 14f
+            typeface = Typeface.DEFAULT_BOLD
+            gravity = Gravity.CENTER
+            setTextColor(cyan)
+            background = bordered(panel, 15, Color.rgb(40, 113, 157))
+            setPadding(dp(14), dp(10), dp(14), dp(10))
+        })
+        root.addView(header, LinearLayout.LayoutParams(-1, dp(76)))
 
         val scroll = ScrollView(this).apply {
             isFillViewport = true
@@ -117,31 +140,91 @@ class MainActivity : Activity() {
     }
 
     private fun home() {
-        addText(t("ВЫБЕРИ ИГРУ", "CHOOSE A GAME"), 13f, cyan, true)
+        addText(t("ПАНЕЛЬ УПРАВЛЕНИЯ", "CONTROL CENTER"), 11f, cyan, true)
+        val intro = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(0, dp(3), 0, dp(12))
+        }
+        val introText = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        introText.addView(label(t("Твой игровой", "Your gaming"), 27f, white, true))
+        introText.addView(label(t("интеллект.", "intelligence."), 27f, cyan, true))
+        introText.addView(label(t("Анализируй. Решай. Совершенствуйся.", "Analyze. Decide. Improve."), 12f, muted))
+        intro.addView(introText, LinearLayout.LayoutParams(0, -2, 1f))
+        intro.addView(label("BETA", 10f, cyan, true).apply {
+            background = rounded(Color.rgb(17, 58, 83), 12)
+            setPadding(dp(12), dp(7), dp(12), dp(7))
+        })
+        page.addView(intro)
+
+        val hero = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(18), dp(18), dp(18), dp(18))
+            background = GradientDrawable(GradientDrawable.Orientation.TL_BR,
+                intArrayOf(Color.rgb(16, 69, 105), Color.rgb(17, 39, 67), Color.rgb(12, 27, 48))
+            ).apply {
+                cornerRadius = dp(24).toFloat()
+                setStroke(dp(1), Color.rgb(48, 119, 160))
+            }
+        }
+        hero.addView(label("ROUZ / NEURAL ENGINE", 10f, cyan, true))
+        hero.addView(label(t("ЯДРО ИСКУССТВЕННОГО ИНТЕЛЛЕКТА", "ARTIFICIAL INTELLIGENCE CORE"), 16f, white, true))
+        hero.addView(label(t("Основа приложения готова. Сейчас подключаем зрение и модель принятия решений.",
+            "The app foundation is ready. Vision and the decision model are the next modules to connect."),
+            12f, Color.rgb(190, 211, 231)))
+        val stateRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(0, dp(12), 0, 0)
+        }
+        stateRow.addView(View(this).apply { background = rounded(Color.rgb(255, 190, 65), 20) },
+            LinearLayout.LayoutParams(dp(8), dp(8)))
+        stateRow.addView(label(t("  МОДЕЛЬ ЕЩЁ НЕ ПОДКЛЮЧЕНА", "  MODEL NOT CONNECTED YET"), 10f, Color.rgb(255, 205, 115), true))
+        hero.addView(stateRow)
+        page.addView(hero, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(18) })
+
+        addText(t("ВЫБЕРИ ИГРУ", "SELECT GAME"), 12f, cyan, true)
         gameCard("Brawl Stars", t("Тактика и анализ матчей", "Tactics and match analysis"))
         gameCard("Black Russia", t("Игровой помощник", "Gaming assistant"))
-        addText(t("АКТИВНЫЙ ПРОФИЛЬ", "ACTIVE PROFILE"), 13f, cyan, true)
-        val fighter = card()
-        val avatar = TextView(this).apply {
-            text = "★"
-            textSize = 34f
-            gravity = Gravity.CENTER
-            setTextColor(white)
-            background = rounded(Color.rgb(55, 139, 202), 22)
-        }
-        fighter.addView(avatar, LinearLayout.LayoutParams(dp(78), dp(78)).apply { gravity = Gravity.CENTER })
-        fighter.addView(label(if (game == "Brawl Stars") t("БОЕЦ", "BRAWLER") else t("ПРОФИЛЬ", "PROFILE"), 12f, muted, true).apply { gravity = Gravity.CENTER })
-        fighter.addView(label(if (game == "Brawl Stars") "Shelly" else "Black Russia", 24f, white, true).apply { gravity = Gravity.CENTER })
-        fighter.addView(label(t("НАЧАЛЬНЫЙ", "BEGINNER"), 13f, cyan, true).apply { gravity = Gravity.CENTER })
-        page.addView(fighter)
-        val start = actionButton(t("▶   ЗАПУСТИТЬ", "▶   START"))
+
+        addText(t("СОСТОЯНИЕ СИСТЕМЫ", "SYSTEM STATUS"), 12f, cyan, true)
+        val statusRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        statusRow.addView(statusCard("01", t("ЗРЕНИЕ", "VISION"), t("ОЖИДАЕТ", "PENDING")),
+            LinearLayout.LayoutParams(0, dp(104), 1f).apply { rightMargin = dp(5) })
+        statusRow.addView(statusCard("02", t("МОДЕЛЬ", "MODEL"), t("НЕ ЗАГРУЖЕНА", "NOT LOADED")),
+            LinearLayout.LayoutParams(0, dp(104), 1f).apply { leftMargin = dp(5); rightMargin = dp(5) })
+        statusRow.addView(statusCard("03", t("УПРАВЛЕНИЕ", "CONTROL"), t("ОЖИДАЕТ", "PENDING")),
+            LinearLayout.LayoutParams(0, dp(104), 1f).apply { leftMargin = dp(5) })
+        page.addView(statusRow)
+
+        val start = actionButton(t("◉   ОТКРЫТЬ AI-ПАНЕЛЬ", "◉   OPEN AI PANEL"))
         start.setOnClickListener {
-            AlertDialog.Builder(this)
-                .setTitle("ROUZ AI")
-                .setMessage(t("Интерфейс готов. Модуль анализа игры ещё подключается — бот пока не управляет игровым процессом.", "The interface is ready. The game analysis module is still being connected; the bot does not control gameplay yet."))
+            AlertDialog.Builder(this).setTitle("ROUZ AI")
+                .setMessage(t("Панель проекта готова. Следующий этап — подключить модель компьютерного зрения. Сейчас приложение ещё не распознаёт игровой экран и не управляет матчем.",
+                    "The project dashboard is ready. The next step is connecting the computer-vision model. The app does not yet recognize the game screen or control a match."))
                 .setPositiveButton("OK", null).show()
         }
-        page.addView(start, LinearLayout.LayoutParams(-1, dp(58)).apply { topMargin = dp(8); bottomMargin = dp(18) })
+        page.addView(start, LinearLayout.LayoutParams(-1, dp(56)).apply { topMargin = dp(16); bottomMargin = dp(10) })
+
+        val next = card()
+        next.addView(label(t("СЛЕДУЮЩИЙ ЭТАП", "NEXT MILESTONE"), 10f, cyan, true))
+        next.addView(label(t("Обучение зрения Brawl Stars", "Train Brawl Stars vision"), 15f, white, true))
+        next.addView(label(t("Собираем примеры игрового экрана и готовим разметку бойцов, здоровья и объектов.",
+            "Collecting gameplay examples and preparing labels for brawlers, health and objects."), 11f, muted))
+        page.addView(next)
+    }
+
+    private fun statusCard(number: String, title: String, status: String): LinearLayout {
+        val box = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER
+            setPadding(dp(5), dp(9), dp(5), dp(9))
+            background = bordered(panel, 17, Color.rgb(39, 73, 105))
+        }
+        box.addView(label(number, 10f, cyan, true).apply { gravity = Gravity.CENTER })
+        box.addView(label(title, 10f, white, true).apply { gravity = Gravity.CENTER })
+        box.addView(label(status, 8f, Color.rgb(255, 196, 103), true).apply { gravity = Gravity.CENTER })
+        return box
     }
 
     private fun gameCard(name: String, subtitle: String) {
