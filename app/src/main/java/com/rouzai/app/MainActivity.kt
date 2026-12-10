@@ -36,6 +36,7 @@ class MainActivity : Activity() {
         window.decorView.systemUiVisibility = 0
         english = prefs.getBoolean("english", false)
         game = prefs.getString("game", "Brawl Stars") ?: "Brawl Stars"
+        if (game == "Black Russia") game = "Brawl Stars"
         if (!prefs.getBoolean("language_selected", false)) chooseLanguage(true) else buildApp()
     }
 
@@ -167,35 +168,10 @@ class MainActivity : Activity() {
         })
         page.addView(intro)
 
-        val hero = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(dp(18), dp(18), dp(18), dp(18))
-            background = GradientDrawable(GradientDrawable.Orientation.TL_BR,
-                intArrayOf(Color.rgb(16, 69, 105), Color.rgb(17, 39, 67), Color.rgb(12, 27, 48))
-            ).apply {
-                cornerRadius = dp(24).toFloat()
-                setStroke(dp(1), Color.rgb(48, 119, 160))
-            }
-        }
-        hero.addView(label("ROUZ / NEURAL ENGINE", 10f, cyan, true))
-        hero.addView(label(t("ЯДРО ИСКУССТВЕННОГО ИНТЕЛЛЕКТА", "ARTIFICIAL INTELLIGENCE CORE"), 16f, white, true))
-        hero.addView(label(t("Основа приложения готова. Сейчас подключаем зрение и модель принятия решений.",
-            "The app foundation is ready. Vision and the decision model are the next modules to connect."),
-            12f, Color.rgb(190, 211, 231)))
-        val stateRow = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-            setPadding(0, dp(12), 0, 0)
-        }
-        stateRow.addView(View(this).apply { background = rounded(Color.rgb(255, 190, 65), 20) },
-            LinearLayout.LayoutParams(dp(8), dp(8)))
-        stateRow.addView(label(t("  МОДЕЛЬ ЕЩЁ НЕ ПОДКЛЮЧЕНА", "  MODEL NOT CONNECTED YET"), 10f, Color.rgb(255, 205, 115), true))
-        hero.addView(stateRow)
-        page.addView(hero, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(18) })
 
         addText(t("ВЫБЕРИ ИГРУ", "SELECT GAME"), 12f, cyan, true)
         gameCard("Brawl Stars", t("Тактика и анализ матчей", "Tactics and match analysis"))
-        gameCard("Black Russia", t("Игровой помощник", "Gaming assistant"))
+        gameCard("Black Russia", t("Скоро будет доступно", "Coming soon"), inDevelopment = true)
 
         addText(t("СОСТОЯНИЕ СИСТЕМЫ", "SYSTEM STATUS"), 12f, cyan, true)
         val statusRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
@@ -207,11 +183,11 @@ class MainActivity : Activity() {
             LinearLayout.LayoutParams(0, dp(104), 1f).apply { leftMargin = dp(5) })
         page.addView(statusRow)
 
-        val start = actionButton(t("◉   ОТКРЫТЬ AI-ПАНЕЛЬ", "◉   OPEN AI PANEL"))
+        val start = actionButton(t("▶   ЗАПУСТИТЬ", "▶   START"))
         start.setOnClickListener {
-            AlertDialog.Builder(this).setTitle("ROUZ AI")
-                .setMessage(t("Панель проекта готова. Следующий этап — подключить модель компьютерного зрения. Сейчас приложение ещё не распознаёт игровой экран и не управляет матчем.",
-                    "The project dashboard is ready. The next step is connecting the computer-vision model. The app does not yet recognize the game screen or control a match."))
+            AlertDialog.Builder(this).setTitle(t("Состояние системы", "System status"))
+                .setMessage(t("Интерфейс: готов\\nЗрение: ожидает подключения\\nМодель ИИ: не загружена\\nУправление: ожидает подключения\\n\\nИгровые функции станут доступны после подключения и проверки этих модулей.",
+                    "Interface: ready\\nVision: waiting for connection\\nAI model: not loaded\\nControl: waiting for connection\\n\\nGame features will be available after these modules are connected and tested."))
                 .setPositiveButton("OK", null).show()
         }
         page.addView(start, LinearLayout.LayoutParams(-1, dp(56)).apply { topMargin = dp(16); bottomMargin = dp(10) })
@@ -237,36 +213,38 @@ class MainActivity : Activity() {
         return box
     }
 
-    private fun gameCard(name: String, subtitle: String) {
-        val selected = game == name
+    private fun gameCard(name: String, subtitle: String, inDevelopment: Boolean = false) {
+        val selected = !inDevelopment && game == name
         val box = card()
         box.orientation = LinearLayout.HORIZONTAL
         box.gravity = Gravity.CENTER_VERTICAL
         box.background = bordered(if (selected) Color.rgb(19, 57, 78) else panel, 19,
             if (selected) cyan else Color.rgb(49, 83, 117))
-        val emblem = TextView(this).apply {
-            text = if (name == "Brawl Stars") "★" else "BR"
-            textSize = if (name == "Brawl Stars") 27f else 17f
-            typeface = Typeface.create("sans-serif-black", Typeface.BOLD)
-            gravity = Gravity.CENTER
-            setTextColor(if (name == "Brawl Stars") Color.rgb(255, 207, 54) else Color.rgb(255, 91, 91))
-            background = GradientDrawable().apply {
-                shape = GradientDrawable.OVAL
-                setColor(if (name == "Brawl Stars") Color.rgb(91, 62, 16) else Color.rgb(45, 28, 37))
-                setStroke(dp(1), if (name == "Brawl Stars") Color.rgb(255, 190, 45) else Color.rgb(190, 65, 75))
-            }
+        val emblem = ImageView(this).apply {
+            scaleType = ImageView.ScaleType.FIT_CENTER
+            setImageResource(if (name == "Brawl Stars") R.drawable.brawl_stars_logo else R.drawable.black_russia_logo)
+            if (inDevelopment) alpha = 0.62f
         }
-        box.addView(emblem, LinearLayout.LayoutParams(dp(54), dp(54)).apply { rightMargin = dp(13) })
+        box.addView(emblem, LinearLayout.LayoutParams(dp(58), dp(58)).apply { rightMargin = dp(13) })
         val textCol = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         textCol.addView(label(name, 17f, if (selected) cyan else white, true))
         textCol.addView(label(subtitle, 11f, muted))
         if (selected) textCol.addView(label(t("АКТИВНАЯ ИГРА", "ACTIVE GAME"), 9f, cyan, true))
+        if (inDevelopment) textCol.addView(label(t("В РАЗРАБОТКЕ", "IN DEVELOPMENT"), 9f, Color.rgb(255, 190, 85), true))
         box.addView(textCol, LinearLayout.LayoutParams(0, -2, 1f))
-        box.addView(label(if (selected) "✓" else "›", 24f, if (selected) cyan else muted, true).apply { gravity = Gravity.CENTER })
+        box.addView(label(if (selected) "✓" else if (inDevelopment) "⌛" else "›", 22f,
+            if (selected) cyan else if (inDevelopment) Color.rgb(255, 190, 85) else muted, true).apply { gravity = Gravity.CENTER })
         box.setOnClickListener {
-            game = name
-            prefs.edit().putString("game", name).apply()
-            showTab()
+            if (inDevelopment) {
+                AlertDialog.Builder(this).setTitle(name)
+                    .setMessage(t("Эта игра пока в разработке. Сейчас доступен режим Brawl Stars.",
+                        "This game is still in development. Brawl Stars is currently available."))
+                    .setPositiveButton("OK", null).show()
+            } else {
+                game = name
+                prefs.edit().putString("game", name).apply()
+                showTab()
+            }
         }
         page.addView(box)
     }
